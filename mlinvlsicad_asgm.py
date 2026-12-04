@@ -30,10 +30,10 @@ Usage (single file):
 Usage (multi-file design):
     signals, edges = parse_verilog(['top.v', 'sub1.v', 'sub2.v'])
 
-Usage (batch — all .v files in a folder):
+Usage (batch - all .v files in a folder):
     results = run_batch('/content/my_folder/')
 
-Usage (batch — specific list of files):
+Usage (batch - specific list of files):
     results = run_batch(['/content/a.v', '/content/b.v'])
 """
 
@@ -45,9 +45,9 @@ from pyverilog.vparser.parser import parse
 import pyverilog.vparser.ast as ast
 
 
-# ═══════════════════════════════════════════════════════════
+# ===========================================================
 # SystemVerilog Detection
-# ═══════════════════════════════════════════════════════════
+# ===========================================================
 
 SV_PATTERNS = [
     r'\btypedef\b',
@@ -79,9 +79,9 @@ def is_systemverilog(filepath):
     return False
 
 
-# ═══════════════════════════════════════════════════════════
-# SystemVerilog → Verilog Conversion
-# ═══════════════════════════════════════════════════════════
+# ===========================================================
+# SystemVerilog -> Verilog Conversion
+# ===========================================================
 
 def _convert_always_variants(text):
     """always_ff/comb/latch -> always"""
@@ -265,7 +265,7 @@ def preprocess_file(filepath):
     if not is_systemverilog(filepath):
         return filepath, None
 
-    print(f"  INFO: SV syntax detected in '{os.path.basename(filepath)}' — converting...")
+    print(f"  INFO: SV syntax detected in '{os.path.basename(filepath)}' - converting...")
     converted_text = convert_sv_to_verilog(filepath)
 
     tmp = tempfile.NamedTemporaryFile(mode='w', suffix='.v', delete=False)
@@ -274,9 +274,9 @@ def preprocess_file(filepath):
     return tmp.name, tmp.name
 
 
-# ═══════════════════════════════════════════════════════════
+# ===========================================================
 # Regex fallback signal extractor
-# ═══════════════════════════════════════════════════════════
+# ===========================================================
 
 def _extract_signals_from_text(filepath, signals, exclude):
     """
@@ -305,9 +305,9 @@ def _extract_signals_from_text(filepath, signals, exclude):
                 signals.add(name)
 
 
-# ═══════════════════════════════════════════════════════════
-# Core parser — single design (one or more files)
-# ═══════════════════════════════════════════════════════════
+# ===========================================================
+# Core parser - single design (one or more files)
+# ===========================================================
 
 def parse_verilog(filelist):
     """
@@ -320,7 +320,7 @@ def parse_verilog(filelist):
 
     Returns:
         signals  : set of signal name strings
-        edges    : list of (src, dst) tuples — WITH repeats
+        edges    : list of (src, dst) tuples - WITH repeats
     """
     parse_paths   = []
     cleanup_paths = []
@@ -367,15 +367,15 @@ def parse_verilog(filelist):
     for f in filelist:
         signals -= _get_inline_declared_names(f)
 
-    # Filter edges — keep only edges between real signals
+    # Filter edges - keep only edges between real signals
     edges = [(src, dst) for src, dst in edges if src in signals and dst in signals]
 
     return signals, edges
 
 
-# ═══════════════════════════════════════════════════════════
+# ===========================================================
 # Batch runner
-# ═══════════════════════════════════════════════════════════
+# ===========================================================
 
 def run_batch(source, verbose=False):
     """
@@ -397,7 +397,7 @@ def run_batch(source, verbose=False):
         # Specific list of files, each parsed separately
         results = run_batch(['/content/top.v', '/content/alu.v'])
 
-        # Multi-file design parsed together — use parse_verilog directly
+        # Multi-file design parsed together - use parse_verilog directly
         signals, edges = parse_verilog(['/content/top.v', '/content/sub.v'])
     """
     # Build file list
@@ -412,15 +412,15 @@ def run_batch(source, verbose=False):
         print(f"Invalid source: pass a folder path or list of file paths.")
         return {}
 
-    print(f"\n{'─'*70}")
+    print(f"\n{'-'*70}")
     print(f"  {'Design':<40} {'Signals':>8} {'Edges':>8}  {'Status'}")
-    print(f"{'─'*70}")
+    print(f"{'-'*70}")
 
     results = {}
     for f in files:
         name = os.path.basename(f)
         signals, edges = parse_verilog([f])
-        status = "✓ OK" if signals else "✗ FAILED"
+        status = "OK" if signals else "FAILED"
         print(f"  {name:<40} {len(signals):>8} {len(edges):>8}  {status}")
         results[name] = {'signals': signals, 'edges': edges}
 
@@ -430,15 +430,15 @@ def run_batch(source, verbose=False):
 
     passed = sum(1 for r in results.values() if r['signals'])
     failed = len(results) - passed
-    print(f"{'─'*70}")
+    print(f"{'-'*70}")
     print(f"  Total: {len(files)}  |  Parsed: {passed}  |  Failed: {failed}\n")
 
     return results
 
 
-# ═══════════════════════════════════════════════════════════
+# ===========================================================
 # Module iteration + signal/edge extraction helpers
-# ═══════════════════════════════════════════════════════════
+# ===========================================================
 
 def _iter_modules(tree):
     """Yield every ModuleDef node in the AST."""
@@ -488,7 +488,7 @@ def _extract_edges(module, edges):
 
     for node in _walk(module):
 
-        # ── Assignments (continuous, nonblocking, blocking) ──────────────
+        # -- Assignments (continuous, nonblocking, blocking) --------------
         if isinstance(node, (ast.Assign,
                              ast.NonblockingSubstitution,
                              ast.BlockingSubstitution)):
@@ -498,7 +498,7 @@ def _extract_edges(module, edges):
                 for r in rhs:
                     edges.append((r, l))
 
-        # ── If statement control dependency ──────────────────────────────
+        # -- If statement control dependency ------------------------------
         elif isinstance(node, ast.IfStatement):
             cond_sigs    = [s for s in _get_identifiers(node.cond) if s not in exclude]
             all_assigned = (
@@ -509,7 +509,7 @@ def _extract_edges(module, edges):
                 for assigned in all_assigned:
                     edges.append((cond, assigned))
 
-        # ── Case statement control dependency ────────────────────────────
+        # -- Case statement control dependency ----------------------------
         elif isinstance(node, ast.CaseStatement):
             cond_sigs    = [s for s in _get_identifiers(node.comp) if s not in exclude]
             all_assigned = set()
@@ -520,7 +520,7 @@ def _extract_edges(module, edges):
                 for assigned in all_assigned:
                     edges.append((cond, assigned))
 
-        # ── Submodule instantiation (black box) ──────────────────────────
+        # -- Submodule instantiation (black box) --------------------------
         elif isinstance(node, ast.Instance):
             _handle_instance(node, edges, exclude)
 
@@ -543,9 +543,9 @@ def _handle_instance(instance, edges, exclude):
             edges.append((sig_b, sig_a))
 
 
-# ═══════════════════════════════════════════════════════════
+# ===========================================================
 # AST utilities
-# ═══════════════════════════════════════════════════════════
+# ===========================================================
 
 def _get_identifiers(node):
     """Recursively collect ALL Identifier names WITH repeats."""
@@ -616,9 +616,9 @@ def compute_full_sig_metrics(signals, edges):
         if s not in G:
             G.add_node(s)
 
-    # ─────────────────────────────────────────────
+    # ---------------------------------------------
     # DEGREE METRICS
-    # ─────────────────────────────────────────────
+    # ---------------------------------------------
     print("\n--- DEGREE METRICS ---")
 
     fan_in_weighted = dict(G.in_degree(weight="weight"))
@@ -642,9 +642,9 @@ def compute_full_sig_metrics(signals, edges):
     print(f"Top Incoming Signal : {top_in[0]} (Load = {top_in[1]})")
     print(f"Top Outgoing Signal : {top_out[0]} (Drive = {top_out[1]})")
 
-    # ─────────────────────────────────────────────
+    # ---------------------------------------------
     # CENTRALITY METRICS
-    # ─────────────────────────────────────────────
+    # ---------------------------------------------
     print("\n--- CENTRALITY METRICS ---")
 
     in_deg_cent = nx.in_degree_centrality(G)
@@ -663,9 +663,9 @@ def compute_full_sig_metrics(signals, edges):
     print("Top Betweenness :", max(betweenness.items(), key=lambda x: x[1]))
     print("Top Closeness   :", max(closeness.items(), key=lambda x: x[1]))
 
-    # ─────────────────────────────────────────────
+    # ---------------------------------------------
     # STRUCTURAL METRICS
-    # ─────────────────────────────────────────────
+    # ---------------------------------------------
     print("\n--- STRUCTURAL METRICS ---")
 
     density = nx.density(G)
@@ -688,9 +688,9 @@ def compute_full_sig_metrics(signals, edges):
 
     print(f"Degree Distribution Entropy : {entropy:.4f}")
 
-    # ─────────────────────────────────────────────
+    # ---------------------------------------------
     # CSV EXPORT OPTION
-    # ─────────────────────────────────────────────
+    # ---------------------------------------------
     choice = input("\nDo you want to export metrics to CSV? (y/n): ")
 
     if choice.lower() == 'y':
@@ -707,7 +707,7 @@ def compute_full_sig_metrics(signals, edges):
         })
 
         df.to_csv("sig_metrics.csv", index=False)
-        print("✔ Metrics exported to sig_metrics.csv")
+        print("Metrics exported to sig_metrics.csv")
 
     print("\n" + "="*70)
     print("               END OF SIG REPORT")
@@ -1121,7 +1121,7 @@ for file in verilog_files:
     file_path = os.path.join("/content", file)
     design_name = file.replace(".v", "")
 
-    signals, edges = parse_verilog([file_path])  # ← single file only
+    signals, edges = parse_verilog([file_path])  # <- single file only
 
     if not signals:
         print(f"Skipping {file} (parse failed)")
@@ -1132,5 +1132,5 @@ for file in verilog_files:
     img_path = os.path.join(OUTPUT_FOLDER, f"{design_name}_graph.png")
     visualize_sig_rtl_style(signals, edges, img_path)
 
-print("\n✅ ALL DESIGNS PROCESSED")
+print("\nAll designs processed")
 print(f"Saved in: {OUTPUT_FOLDER}")
